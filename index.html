@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Habit Tracker</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="index.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container app">
+    <header class="app-header d-flex align-items-center justify-content-between">
+      <div>
+        <h1 class="app-title">Habits</h1>
+        <p class="app-date text-body-secondary mb-0" id="todayLabel"></p>
+      </div>
+      <button class="btn btn-dark btn-new" id="btnNew" type="button">
+        <span aria-hidden="true">+</span> New habit
+      </button>
+    </header>
+
+    <section class="summary" id="summary"></section>
+
+    <nav class="filters" role="tablist" aria-label="Filter habits">
+      <button class="filter active" data-filter="all" type="button">All</button>
+      <button class="filter" data-filter="positive" type="button">Build</button>
+      <button class="filter" data-filter="negative" type="button">Quit</button>
+    </nav>
+
+    <main id="habitList" class="habit-list"></main>
+
+    <div id="emptyState" class="empty-state d-none">
+      <div class="empty-icon">◎</div>
+      <h2>No habits yet</h2>
+      <p class="text-body-secondary">Start with one small habit you want to build — or one you want to break.</p>
+      <button class="btn btn-dark" id="btnNewEmpty" type="button">Create your first habit</button>
+    </div>
+
+    <footer class="app-footer">
+      <span>Data is stored locally in your browser.</span>
+      <span class="footer-actions">
+        <button class="link-btn" id="btnExport" type="button">Export</button>
+        <label class="link-btn mb-0" for="importFile">Import</label>
+        <input type="file" id="importFile" accept="application/json" class="d-none">
+        <button class="link-btn" id="btnHelp" type="button">How scoring works</button>
+      </span>
+    </footer>
+  </div>
+
+  <!-- Habit editor -->
+  <div class="modal fade" id="habitModal" tabindex="-1" aria-labelledby="habitModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="habitForm" novalidate>
+        <div class="modal-header border-0 pb-0">
+          <h2 class="modal-title fs-5" id="habitModalTitle">New habit</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="habitId">
+
+          <label class="form-label small-label" for="habitName">Name</label>
+          <input type="text" class="form-control form-control-lg mb-3" id="habitName" maxlength="60" placeholder="e.g. Read 20 pages" required>
+          <div class="invalid-feedback">Please give your habit a name.</div>
+
+          <label class="form-label small-label">Type</label>
+          <div class="type-toggle mb-3" role="radiogroup">
+            <input type="radio" class="btn-check" name="habitType" id="typePositive" value="positive" checked>
+            <label class="type-option" for="typePositive">
+              <span class="type-title">Build</span>
+              <span class="type-sub">Something you want to do</span>
+            </label>
+            <input type="radio" class="btn-check" name="habitType" id="typeNegative" value="negative">
+            <label class="type-option" for="typeNegative">
+              <span class="type-title">Quit</span>
+              <span class="type-sub">Something you want to avoid</span>
+            </label>
+          </div>
+
+          <label class="form-label small-label" id="freqLabel">Goal</label>
+          <div class="freq-row mb-1">
+            <span class="freq-prefix" id="freqPrefix">At least</span>
+            <input type="number" class="form-control freq-count" id="habitCount" min="1" max="999" value="1">
+            <span class="freq-mid" id="freqMid">time(s) per</span>
+            <select class="form-select freq-period" id="habitPeriod">
+              <option value="day">day</option>
+              <option value="week">week</option>
+              <option value="month">month</option>
+            </select>
+          </div>
+          <p class="form-text mb-3" id="freqHint"></p>
+
+          <label class="form-label small-label">Color</label>
+          <div class="color-picker" id="colorPicker"></div>
+        </div>
+        <div class="modal-footer border-0 pt-0 d-flex justify-content-between">
+          <button type="button" class="btn btn-link text-danger px-0 d-none" id="btnDelete">Delete habit</button>
+          <div class="ms-auto d-flex gap-2">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-dark" id="btnSave">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Help -->
+  <div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header border-0 pb-0">
+          <h2 class="modal-title fs-5" id="helpModalTitle">How scoring works</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body help-body">
+          <p>Every habit has a score from <strong>0 to 100</strong>, starting at 0. The score is re-evaluated once per day.</p>
+          <ul>
+            <li><strong>Build habits</strong> — if you reached your goal within the current window, the score rises a little. If you fell short, it drops (more when you fell further behind).</li>
+            <li><strong>Quit habits</strong> — if you stayed within your limit, the score (your restraint) rises a little. Going over the limit makes it drop.</li>
+          </ul>
+          <p>The window depends on the frequency: <em>today</em> for daily goals, the <em>last 7 days</em> for weekly goals and the <em>last 30 days</em> for monthly goals.</p>
+          <p class="mb-0">Today counts as soon as it helps a build habit or hurts a quit habit — otherwise it is judged when the day ends. Consistency over roughly a month gets you to 100.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm -->
+  <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-body pt-4">
+          <h2 class="fs-6 fw-semibold mb-2">Delete this habit?</h2>
+          <p class="text-body-secondary small mb-0">Its entire history and score will be permanently removed.</p>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnConfirmDelete">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3">
+    <div id="toast" class="toast app-toast align-items-center border-0" role="status" aria-live="polite" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="toastBody"></div>
+        <button type="button" class="btn toast-undo" id="toastUndo">Undo</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
