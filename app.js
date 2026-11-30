@@ -1,4 +1,4 @@
-/* Habit Tracker — local-only, jQuery + Bootstrap */
+/* TapTrial — local-only, jQuery + Bootstrap */
 (function ($) {
   'use strict';
 
@@ -461,7 +461,7 @@
         render();
         showToast('Imported ' + state.habits.length + ' habit(s).', false);
       } catch (err) {
-        showToast('That file does not look like a Habit Tracker export.', false);
+        showToast('That file does not look like a TapTrial export.', false);
       }
     };
     reader.readAsText(file);
