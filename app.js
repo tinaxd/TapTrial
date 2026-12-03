@@ -41,7 +41,7 @@
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var data = JSON.parse(raw);
-        if (data && $.isArray(data.habits)) state = sanitize(data);
+        if (data && Array.isArray(data.habits)) state = sanitize(data);
       }
     } catch (e) { /* storage unavailable — run in memory */ }
   }
@@ -400,7 +400,7 @@
 
   function saveEditor(e) {
     e.preventDefault();
-    var name = $.trim($('#habitName').val());
+    var name = String($('#habitName').val() || '').trim();
     var $f = $('#habitForm');
     if (!name) { $f.addClass('was-validated'); $('#habitName').trigger('focus'); return; }
 
@@ -454,7 +454,7 @@
     reader.onload = function () {
       try {
         var data = JSON.parse(reader.result);
-        if (!data || !$.isArray(data.habits)) throw new Error('bad');
+        if (!data || !Array.isArray(data.habits)) throw new Error('bad');
         if (state.habits.length && !window.confirm('Replace your current habits with the imported data?')) return;
         state = sanitize(data);
         save();
